@@ -1,0 +1,17 @@
+{
+  "name": "x-followers-analyzer",
+  "version": "0.1.0",
+  "description": "Starter web app to analyze your followers on X using the official X API v2",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-session": "^1.18.0"
+  }
+}
