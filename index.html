@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>محلل المتابعين - X</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 16px; line-height: 1.6; }
+    button, .btn { background: #111; color: #fff; border: 0; padding: 10px 18px; border-radius: 999px; cursor: pointer; text-decoration: none; font-size: 15px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 16px 0; }
+    .card { border: 1px solid #8884; border-radius: 12px; padding: 12px; text-align: center; }
+    .card b { display: block; font-size: 24px; }
+    .user { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #8883; }
+    .user img { width: 44px; height: 44px; border-radius: 50%; background: #8884; }
+    .flags { font-size: 12px; opacity: .7; }
+    #err { color: #c00; }
+  </style>
+</head>
+<body>
+  <h1>تحليل متابعيني على X</h1>
+  <div id="app">جاري التحميل…</div>
+
+  <script>
+    const app = document.getElementById("app");
+    const esc = (s = "") => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    async function init() {
+      const { loggedIn } = await (await fetch("/api/me")).json();
+      if (!loggedIn) {
+        app.innerHTML = '<a class="btn" href="/auth/login">تسجيل الدخول عبر X</a>';
+        return;
+      }
+      app.innerHTML = '<button id="run">ابدأ التحليل</button> <a href="/auth/logout">خروج</a><p id="err"></p><div id="out"></div>';
+      document.getElementById("run").onclick = run;
+    }
+
+    async function run() {
+      const out = document.getElementById("out");
+      const err = document.getElementById("err");
+      err.textContent = ""; out.textContent = "جاري التحليل…";
+      const r = await fetch("/api/analysis");
+      const d = await r.json();
+      if (!r.ok) {
+        out.textContent = "";
+        err.textContent = r.status === 429 ? "تجاوزت حد الطلبات، حاول لاحقًا." : d.error;
+        return;
+      }
+      const s = d.summary;
+      out.innerHTML = `
+        <div class="cards">
+          <div class="card"><b>${s.totalFollowers ?? "-"}</b>إجمالي المتابعين</div>
+          <div class="card"><b>${s.fetched}</b>تم تحليلهم</div>
+          <div class="card"><b>${s.verified}</b>موثّقون</div>
+          <div class="card"><b>${s.noTweets}</b>بدون تغريدات</div>
+          <div class="card"><b>${s.suspicious}</b>حسابات مشبوهة</div>
+        </div>
+        <h3>حسابات مشبوهة محتملة</h3>
+        ${d.suspicious.map((u) => `
+          <div class="user">
+            <img src="${esc(u.profile_image_url || "")}" alt="" />
+            <div><a href="https://x.com/${esc(u.username)}" target="_blank" rel="noopener">@${esc(u.username)}</a>
+            <div class="flags">${u.flags.map(esc).join(" · ")}</div></div>
+          </div>`).join("")}`;
+    }
+    init();
+  </script>
+</body>
+</html>
